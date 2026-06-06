@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TalentPool ATS</title>
+<script>if (localStorage.getItem("portalSession") !== "authenticated") window.location.href = "login.html";</script>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<style>
+  :root{ --bl:#1763ff; --bl2:#3b82f6; --bld:#0b3fb0; --ink:#0f1b33; --soft:#f4f7fe; }
+  body{background:var(--soft);color:var(--ink);font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  .navbar-brand{font-weight:800;letter-spacing:-.3px}
+  .topnav{background:linear-gradient(90deg,#0b3fb0,#1763ff);box-shadow:0 2px 14px rgba(13,63,176,.25)}
+  .layout{display:flex;min-height:calc(100vh - 56px)}
+  .sidebar{width:240px;background:#fff;border-right:1px solid #e6ecf8;padding:14px 10px;flex-shrink:0}
+  .sidebar .nav-link{color:#42526e;border-radius:10px;font-weight:600;margin-bottom:3px;display:flex;align-items:center;gap:10px;padding:10px 12px}
+  .sidebar .nav-link:hover{background:#eef3ff;color:var(--bl)}
+  .sidebar .nav-link.active{background:linear-gradient(90deg,var(--bl),var(--bl2));color:#fff;box-shadow:0 6px 16px rgba(23,99,255,.3)}
+  .main{flex:1;padding:22px;min-width:0}
+  .view{display:none}.view.active{display:block;animation:fade .2s ease}
+  @keyframes fade{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .card{border:none;border-radius:16px;box-shadow:0 4px 18px rgba(15,27,51,.05)}
+  .stat{border-radius:16px;color:#fff;overflow:hidden;position:relative}
+  .stat .v{font-size:1.9rem;font-weight:800;line-height:1}.stat .l{opacity:.92;font-size:.78rem;text-transform:uppercase;letter-spacing:.5px}
+  .stat i{position:absolute;right:10px;bottom:6px;font-size:2.6rem;opacity:.18}
+  .g-blue{background:linear-gradient(135deg,#1763ff,#3b82f6)}.g-cyan{background:linear-gradient(135deg,#0891b2,#22d3ee)}
+  .g-green{background:linear-gradient(135deg,#16a34a,#4ade80)}.g-amber{background:linear-gradient(135deg,#d97706,#fbbf24)}
+  .g-violet{background:linear-gradient(135deg,#7c3aed,#a78bfa)}.g-rose{background:linear-gradient(135deg,#e11d48,#fb7185)}
+  .g-slate{background:linear-gradient(135deg,#475569,#94a3b8)}
+  .sec-title{font-weight:700;font-size:1rem;border-left:4px solid var(--bl);padding-left:10px;margin-bottom:14px}
+  .kcol{background:#fff;border-radius:14px;border-top:4px solid var(--bl);padding:10px;min-height:260px}
+  .kcard{background:#f8faff;border:1px solid #e6ecf8;border-radius:10px;padding:10px;margin-bottom:8px;cursor:grab}
+  .kcard:active{cursor:grabbing}.kcol.drop{outline:2px dashed var(--bl);outline-offset:-4px}
+  .stars{color:#f59e0b;white-space:nowrap}.stars .off{color:#d6deef}
+  .starpick{font-size:1.4rem;color:#d6deef;cursor:pointer;user-select:none}.starpick .on{color:#f59e0b}
+  .r10{font-weight:800;color:#fff;border-radius:7px;padding:1px 8px;font-size:.78rem}
+  .ava{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--bl),var(--bl2));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0}
+  .ccard:hover{transform:translateY(-3px);transition:.15s}
+  .tagchip{background:#eef3ff;color:var(--bl);border-radius:20px;padding:2px 10px;font-size:.72rem;font-weight:700}
+  .dupe-row{background:#fff7ed!important}
+  .upzone{border:2px dashed #b9ccf6;border-radius:14px;background:#f6f9ff;padding:18px}
+  table thead th{background:#0f1b33;color:#fff;font-size:.8rem;white-space:nowrap;border:none}
+  .table>:not(caption)>*>*{padding:.6rem .7rem}
+  .scoring .ring{width:60px;height:60px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.1rem}
+  .btn-primary{background:linear-gradient(135deg,var(--bl),var(--bl2));border:none}
+  .btn-primary:hover{background:var(--bld)}
+  a{color:var(--bl)}
+  @media(max-width:992px){.sidebar{position:fixed;z-index:1030;height:100%;left:-260px;transition:.25s}.sidebar.open{left:0}}
+</style>
+</head>
+<body>
+
+<nav class="navbar topnav navbar-dark px-3">
+  <div class="d-flex align-items-center gap-2">
+    <button class="btn btn-sm btn-outline-light d-lg-none" onclick="document.querySelector('.sidebar').classList.toggle('open')"><i class="bi bi-list"></i></button>
+    <span class="navbar-brand mb-0"><i class="bi bi-people-fill me-1"></i>TalentPool <span class="fw-light">ATS</span></span>
+  </div>
+  <div class="dropdown">
+    <button class="btn btn-sm btn-light dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-person-circle me-1"></i><span id="whoami">user</span></button>
+    <ul class="dropdown-menu dropdown-menu-end">
+      <li><span class="dropdown-item-text small text-muted">Role: <b id="roleLabel"></b></span></li>
+      <li><hr class="dropdown-divider"></li>
+      <li><button class="dropdown-item text-danger" onclick="logout()"><i class="bi bi-box-arrow-right me-2"></i>Log out</button></li>
+    </ul>
+  </div>
+</nav>
+
+<div class="layout">
+  <aside class="sidebar">
+    <nav class="nav flex-column" id="sidenav">
+      <a class="nav-link active" data-v="dash"  onclick="nav('dash',this)"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+      <a class="nav-link"        data-v="pipe"  onclick="nav('pipe',this)"><i class="bi bi-kanban-fill"></i> Pipeline</a>
+      <a class="nav-link"        data-v="cands" onclick="nav('cands',this)"><i class="bi bi-person-lines-fill"></i> Candidates</a>
+      <a class="nav-link perm"   data-v="jobs"  onclick="nav('jobs',this)"><i class="bi bi-briefcase-fill"></i> Job Postings</a>
+      <a class="nav-link perm"   data-v="add"   onclick="nav('add',this)"><i class="bi bi-person-plus-fill"></i> Add / Edit</a>
+      <a class="nav-link"        data-v="kit"   onclick="nav('kit',this)"><i class="bi bi-clipboard-check-fill"></i> Interview Kit</a>
+      <a class="nav-link perm"   data-v="intv"  onclick="nav('intv',this)"><i class="bi bi-calendar2-check-fill"></i> Interviews</a>
+      <a class="nav-link admin"  data-v="admin" onclick="nav('admin',this)"><i class="bi bi-shield-lock-fill"></i> Admin</a>
+    </nav>
+    <div class="text-center small text-muted mt-3" id="scopeNote"></div>
+  </aside>
+
+  <main class="main">
+    <div id="loading" class="alert alert-primary py-2 d-none"><span class="spinner-border spinner-border-sm me-2"></span>Syncing with Google Sheet…</div>
+
+    <!-- DASHBOARD -->
+    <section class="view active" id="view-dash">
+      <h4 class="mb-3 fw-bold">Recruitment overview</h4>
+      <div class="row g-3 mb-3" id="metrics"></div>
+      <div class="row g-3">
+        <div class="col-lg-6"><div class="card p-3"><div class="sec-title">Recruitment funnel</div><div id="funnel"></div></div></div>
+        <div class="col-lg-6"><div class="card p-3"><div class="sec-title">Source / vendor performance</div><div id="sources"></div></div></div>
+      </div>
+    </section>
+
+    <!-- PIPELINE -->
+    <section class="view" id="view-pipe">
+      <h4 class="mb-3 fw-bold">Applicant pipeline</h4>
+      <div class="row g-3" id="board"></div>
+      <p class="text-muted small mt-2">Drag a card to advance its stage — saved automatically. AI match shown on each card.</p>
+    </section>
+
+    <!-- CANDIDATES -->
+    <section class="view" id="view-cands">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h4 class="fw-bold mb-0">Candidates</h4>
+        <div class="btn-group">
+          <button id="vList" class="btn btn-sm btn-primary" onclick="setCandView('list')"><i class="bi bi-list-ul"></i> List</button>
+          <button id="vGrid" class="btn btn-sm btn-outline-primary" onclick="setCandView('grid')"><i class="bi bi-grid-3x3-gap-fill"></i> Grid</button>
+          <button class="btn btn-sm btn-outline-primary" onclick="shareSelected()"><i class="bi bi-share-fill"></i> Share selected</button>
+        </div>
+      </div>
+      <div class="card p-3">
+        <div class="row g-2 mb-3">
+          <div class="col-md-4"><input type="search" id="search" class="form-control form-control-sm" placeholder="Search name, role, company, email, skills…" oninput="renderCands()"></div>
+          <div class="col-md-2"><select id="fStage" class="form-select form-select-sm" onchange="renderCands()"></select></div>
+          <div class="col-md-2"><select id="fSource" class="form-select form-select-sm" onchange="renderCands()"></select></div>
+          <div class="col-md-2"><select id="fJob" class="form-select form-select-sm" onchange="renderCands()"></select></div>
+          <div class="col-md-2"><select id="sort" class="form-select form-select-sm" onchange="renderCands()">
+            <option value="score">Match ↓</option><option value="stars">Stars ↓</option><option value="name">Name</option><option value="recent">Row order</option></select></div>
+        </div>
+        <div id="candList" class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead><tr><th><input type="checkbox" id="selAll" class="form-check-input" onclick="toggleSelectAll(this)"></th>
+              <th>Code</th><th>Name</th><th>Match</th><th>Rating</th><th>Role</th><th>Current Co.</th><th>Status</th><th>Tagged Job</th><th>Recruiter</th><th>Contact</th><th>CV</th><th>Profile</th><th>Actions</th></tr></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div id="candGrid" class="row g-3" style="display:none"></div>
+      </div>
+    </section>
+
+    <!-- JOBS -->
+    <section class="view" id="view-jobs">
+      <h4 class="mb-3 fw-bold">Job postings</h4>
+      <div class="card p-3 mb-3">
+        <div class="sec-title">Create / edit posting</div>
+        <input type="hidden" id="jobRow">
+        <div class="row g-2">
+          <div class="col-md-3"><label class="form-label small fw-semibold">Job ID</label><input class="form-control form-control-sm" id="Job ID" placeholder="ENG-014"></div>
+          <div class="col-md-5"><label class="form-label small fw-semibold">Job Title</label><input class="form-control form-control-sm" id="Job Title"></div>
+          <div class="col-md-2"><label class="form-label small fw-semibold">Department</label><input class="form-control form-control-sm" id="Job Department"></div>
+          <div class="col-md-2"><label class="form-label small fw-semibold">Location</label><input class="form-control form-control-sm" id="Location"></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Hiring Manager</label><input class="form-control form-control-sm" id="Hiring Manager"></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">HM Email</label><input class="form-control form-control-sm" id="HM Email" type="email"></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">HOD</label><input class="form-control form-control-sm" id="HOD"></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">HOD Email</label><input class="form-control form-control-sm" id="HOD Email" type="email"></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Status</label><select class="form-select form-select-sm" id="Status"><option>Open</option><option>On Hold</option><option>Closed</option></select></div>
+          <div class="col-md-9"><label class="form-label small fw-semibold">Key skills / inputs for AI JD</label><input class="form-control form-control-sm" id="jdKeys" placeholder="e.g. 5+ yrs, Node.js, AWS, team lead, fintech"></div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold d-flex justify-content-between">Job Description
+              <button class="btn btn-sm btn-outline-primary py-0" onclick="generateJD()"><i class="bi bi-stars"></i> Generate with AI</button></label>
+            <textarea class="form-control form-control-sm" id="JD" rows="4" placeholder="Write, or generate from the title + key inputs above…"></textarea>
+            <div id="jdStatus" class="small mt-1"></div>
+          </div>
+        </div>
+        <div class="text-end mt-3">
+          <button class="btn btn-sm btn-light" id="jobCancel" style="display:none" onclick="resetJobForm()">Cancel</button>
+          <button class="btn btn-sm btn-warning text-white" id="jobUpdate" style="display:none" onclick="saveJob('update')">Update</button>
+          <button class="btn btn-sm btn-primary" id="jobSubmit" onclick="saveJob('create')"><i class="bi bi-plus-lg"></i> Create posting</button>
+        </div>
+      </div>
+      <div class="card p-3"><div class="table-responsive"><table class="table table-hover align-middle">
+        <thead><tr><th>Job ID</th><th>Title</th><th>Dept</th><th>Hiring Manager</th><th>HOD</th><th>Status</th><th>Applicants</th><th>Actions</th></tr></thead>
+        <tbody id="jobsBody"></tbody></table></div></div>
+    </section>
+
+    <!-- ADD / EDIT -->
+    <section class="view" id="view-add">
+      <h4 class="mb-3 fw-bold">Add / edit candidate</h4>
+      <div class="card p-3 mb-3">
+        <div class="sec-title">Resume intake (AI)</div>
+        <input type="text" id="apiKey" class="d-none" oninput="localStorage.setItem('geminiKey',this.value)">
+        <div class="upzone text-center" id="dropZone">
+          <i class="bi bi-cloud-arrow-up-fill fs-1 text-primary"></i>
+          <div class="fw-semibold">Drag &amp; drop a resume here</div>
+          <div class="text-muted small mb-2">PDF / DOCX — it auto-parses on drop. Or pick a file:</div>
+          <div class="row g-2 align-items-end justify-content-center">
+            <div class="col-md-6"><input type="file" id="resumeFile" class="form-control form-control-sm" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" onchange="onFilePicked(true)"></div>
+            <div class="col-md-3 d-grid"><button class="btn btn-sm btn-dark" onclick="parseSelectedResume()"><i class="bi bi-magic"></i> Parse &amp; store</button></div>
+            <div class="col-md-3 d-grid"><button class="btn btn-sm btn-outline-primary" onclick="scoreSelectedResume()"><i class="bi bi-graph-up"></i> Score vs JD</button></div>
+          </div>
+          <textarea id="jd" class="form-control form-control-sm mt-2 text-start" rows="2" placeholder="Paste a job description to enable AI scoring / matching…"></textarea>
+          <div id="parseStatus" class="small mt-2 text-start"></div><div id="scoreStatus" class="small text-start"></div>
+        </div>
+        <div id="scorebox" class="scoring mt-3" style="display:none"></div>
+      </div>
+
+      <div id="dupeWarn" class="alert alert-warning py-2 small" style="display:none"></div>
+      <div class="card p-3">
+        <input type="hidden" id="rowNumber"><input type="hidden" id="Resume"><input type="hidden" id="Tagged Job"><input type="hidden" id="Profile JSON"><input type="hidden" id="Stars"><input type="hidden" id="Added By">
+        <div class="row g-2">
+          <div class="col-md-3"><label class="form-label small fw-semibold">Candidate Code</label><input class="form-control form-control-sm bg-light" id="Candidate Code" readonly></div>
+          <div class="col-md-5"><label class="form-label small fw-semibold">Job posting (auto-fills JD &amp; tags candidate)</label>
+            <select id="jobSelect" class="form-select form-select-sm" onchange="onJobPicked()"></select></div>
+          <div class="col-md-4 d-grid align-self-end"><button class="btn btn-sm btn-outline-primary" onclick="autoTagBestJob()"><i class="bi bi-stars"></i> Auto-match best job</button></div>
+
+          <div class="col-md-3"><label class="form-label small fw-semibold">Position ID</label><input class="form-control form-control-sm" id="Position ID"></div>
+          <div class="col-md-5"><label class="form-label small fw-semibold">Candidate Name</label><input class="form-control form-control-sm" id="Candidate Name"></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Current Company</label><input class="form-control form-control-sm" id="Current Company"></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Role</label><input class="form-control form-control-sm" id="Role"></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Designation</label><input class="form-control form-control-sm" id="Designation"></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Department</label><input class="form-control form-control-sm" id="Department"></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Contact No</label><input class="form-control form-control-sm" id="Contact No" oninput="checkDupe()"></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Mail Id</label><input class="form-control form-control-sm" id="Mail Id" type="email" oninput="checkDupe()"></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Status</label><select id="Candidate Status" class="form-select form-select-sm"><option>Applied</option><option>Interviewing</option><option>Offered</option><option>Joined</option><option>Rejected</option></select></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">AI Match (/100)</label><input type="number" class="form-control form-control-sm" id="AI Score" min="0" max="100" oninput="syncRatings()"></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Rating (/10)</label><input type="number" class="form-control form-control-sm" id="Rating10" min="0" max="10" step="0.5"></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold d-block">Stars</label><div id="starPick" class="starpick"></div></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Source</label><input class="form-control form-control-sm" id="Source"></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Interview Date</label><input type="date" class="form-control form-control-sm" id="Interview Date"></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Offered Date</label><input type="date" class="form-control form-control-sm" id="Offered Date"></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Date of Joining</label><input type="date" class="form-control form-control-sm" id="Date of Joining"></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Offer Acceptance</label><select id="Offer Acceptance" class="form-select form-select-sm"><option>Pending</option><option>Accepted</option><option>Declined</option></select></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">CTC</label><input type="number" class="form-control form-control-sm" id="CTC"></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Variable</label><input class="form-control form-control-sm" id="variable"></div>
+          <div class="col-12"><label class="form-label small fw-semibold">AI Matching Remarks</label><input class="form-control form-control-sm" id="Score Notes"></div>
+          <div class="col-12"><label class="form-label small fw-semibold">Feedback / Remarks</label><input class="form-control form-control-sm" id="Remarks"></div>
+        </div>
+        <div class="text-end mt-3">
+          <button class="btn btn-sm btn-outline-secondary" onclick="downloadProfileFromForm()"><i class="bi bi-filetype-html"></i> HTML profile</button>
+          <button class="btn btn-sm btn-light" id="cancelBtn" style="display:none" onclick="resetForm()">Cancel</button>
+          <button class="btn btn-sm btn-warning text-white" id="updateBtn" style="display:none" onclick="saveRecord('update')">Update details</button>
+          <button class="btn btn-sm btn-primary" id="submitBtn" onclick="saveRecord('create')"><i class="bi bi-check-lg"></i> Register candidate</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERVIEW KIT -->
+    <section class="view" id="view-kit">
+      <h4 class="mb-3 fw-bold">AI interview kit</h4>
+      <div class="card p-3">
+        <p class="text-muted small">Generates role-based screening questions and a weighted scorecard. Prep tool, not a live interviewer.</p>
+        <div class="row g-2">
+          <div class="col-md-4"><input class="form-control form-control-sm" id="kitRole" placeholder="Role / title"></div>
+          <div class="col-md-8"><textarea class="form-control form-control-sm" id="kitJd" rows="2" placeholder="Job description (optional)"></textarea></div>
+        </div>
+        <button class="btn btn-sm btn-primary mt-2" onclick="generateKit()"><i class="bi bi-stars"></i> Generate kit</button>
+        <div id="kitStatus" class="small mt-2"></div><div id="kitOut" class="mt-2"></div>
+      </div>
+    </section>
+
+    <!-- INTERVIEWS -->
+    <section class="view" id="view-intv">
+      <h4 class="mb-3 fw-bold"><i class="bi bi-calendar2-check-fill text-primary"></i> Interviews</h4>
+      <div class="card p-3 mb-3">
+        <div class="sec-title">Schedule / reschedule</div>
+        <input type="hidden" id="ivRow"><input type="hidden" id="ivEventId">
+        <div class="row g-2">
+          <div class="col-md-4"><label class="form-label small fw-semibold">Candidate</label>
+            <select class="form-select form-select-sm" id="ivCand" onchange="onIvCandPicked()"></select></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Candidate email</label><input class="form-control form-control-sm" id="ivEmail" type="email"></div>
+          <div class="col-md-2"><label class="form-label small fw-semibold">Job ID</label><input class="form-control form-control-sm" id="ivJob"></div>
+          <div class="col-md-2"><label class="form-label small fw-semibold">Round</label><input class="form-control form-control-sm" id="ivRound" placeholder="Tech / HR…"></div>
+          <div class="col-md-8"><label class="form-label small fw-semibold">Interviewers / panel emails <span class="text-muted">(comma separated — shared employees)</span></label>
+            <input class="form-control form-control-sm" id="ivPanel" placeholder="hm@co.com, hod@co.com, panelist@co.com"></div>
+          <div class="col-md-2"><label class="form-label small fw-semibold">Date</label><input type="date" class="form-control form-control-sm" id="ivDate"></div>
+          <div class="col-md-2"><label class="form-label small fw-semibold">Time</label><input type="time" class="form-control form-control-sm" id="ivTime"></div>
+          <div class="col-md-2"><label class="form-label small fw-semibold">Duration (min)</label><input type="number" class="form-control form-control-sm" id="ivDur" value="45"></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Mode</label><select class="form-select form-select-sm" id="ivMode"><option>Online</option><option>In-person</option><option>Phone</option></select></div>
+          <div class="col-md-7"><label class="form-label small fw-semibold">Location / meeting link</label><input class="form-control form-control-sm" id="ivLoc" placeholder="Meet link or office address"></div>
+          <div class="col-12"><label class="form-label small fw-semibold">Notes (added to invite)</label><input class="form-control form-control-sm" id="ivNotes"></div>
+        </div>
+        <div id="ivStatus" class="small mt-2"></div>
+        <div class="text-end mt-2">
+          <button class="btn btn-sm btn-light" id="ivCancel" style="display:none" onclick="resetIvForm()">Cancel edit</button>
+          <button class="btn btn-sm btn-warning text-white" id="ivUpdate" style="display:none" onclick="saveInterview('update')">Reschedule / update</button>
+          <button class="btn btn-sm btn-primary" id="ivSubmit" onclick="saveInterview('create')"><i class="bi bi-calendar-plus"></i> Schedule interview</button>
+        </div>
+        <p class="text-muted small mb-0 mt-2"><i class="bi bi-info-circle"></i> Saved rows are picked up by the 5-minute Calendar scheduler, which emails calendar invites (with RSVP) to the candidate and panel. Status shows <b>Pending</b> until synced.</p>
+      </div>
+      <div class="card p-3"><div class="table-responsive"><table class="table table-hover align-middle">
+        <thead><tr><th>Candidate</th><th>Job</th><th>Round</th><th>When</th><th>Mode</th><th>Panel</th><th>Status</th><th>Sync</th><th>Actions</th></tr></thead>
+        <tbody id="ivBody"></tbody></table></div></div>
+    </section>
+
+    <!-- ADMIN -->
+    <section class="view" id="view-admin">
+      <h4 class="mb-3 fw-bold"><i class="bi bi-shield-lock-fill text-primary"></i> Admin · users &amp; rights</h4>
+      <div class="card p-3 mb-3">
+        <div class="sec-title">Add / edit user</div>
+        <input type="hidden" id="userRow">
+        <div class="row g-2">
+          <div class="col-md-3"><label class="form-label small fw-semibold">Username</label><input class="form-control form-control-sm" id="uName"></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Password <span class="text-muted">(blank = keep)</span></label><input class="form-control form-control-sm" id="uPass"></div>
+          <div class="col-md-2"><label class="form-label small fw-semibold">Role</label><select class="form-select form-select-sm" id="uRole"><option>Recruiter</option><option>Admin</option><option>Viewer</option></select></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Assigned job positions (viewing rights)</label>
+            <select class="form-select form-select-sm" id="uJobs" multiple size="3"></select>
+            <div class="form-text">Recruiters/Viewers see only candidates tagged to these jobs. Admin sees all.</div></div>
+        </div>
+        <div class="text-end mt-2">
+          <button class="btn btn-sm btn-light" id="userCancel" style="display:none" onclick="resetUserForm()">Cancel</button>
+          <button class="btn btn-sm btn-warning text-white" id="userUpdate" style="display:none" onclick="saveUser('userUpdate')">Update user</button>
+          <button class="btn btn-sm btn-primary" id="userSubmit" onclick="saveUser('userCreate')"><i class="bi bi-person-plus"></i> Create user</button>
+        </div>
+      </div>
+      <div class="card p-3"><div class="table-responsive"><table class="table table-hover align-middle">
+        <thead><tr><th>Username</th><th>Role</th><th>Assigned jobs</th><th>Actions</th></tr></thead>
+        <tbody id="usersBody"></tbody></table></div>
+        <p class="text-muted small mb-0">Note: rights are enforced in the app UI. Passwords are stored in the Auth sheet (plaintext) — for production use a hashed store.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  const API_URL = "https://script.google.com/macros/s/AKfycbwB6wyL2TGPaVjiEAMQKvOIkYIL6uLNQ651-GRVhCoP5PKep9VVHd8jZoN7fRegU2B7/exec";
+  const TARGET_TAB="Candidate", JOBS_TAB="Jobs", INTV_TAB="Interviews";
+  const STAGES=["Applied","Interviewing","Offered","Joined","Rejected"];
+  const COLORS={Applied:"#0ea5e9",Interviewing:"#f59e0b",Offered:"#8b5cf6",Joined:"#16a34a",Rejected:"#ef4444"};
+  const fields=["Candidate Code","Position ID","Role","Candidate Status","Candidate Name","Current Company","Contact No","Mail Id","Designation","Department","Interview Date","Offered Date","Date of Joining","CTC","variable","Source","Offer Acceptance","Remarks","Resume","AI Score","Score Notes","Tagged Job","Rating10","Stars","Added By","Profile JSON"];
+  const jobFields=["Job ID","Job Title","Department","Hiring Manager","HM Email","HOD","HOD Email","Location","Status","JD"];
+  const ivFields=["Interview ID","Candidate Code","Candidate Name","Candidate Email","Job ID","Round","Interviewers","Date","Time","Duration","Mode","Location","Status","Notes","Created By","Calendar Event ID","Sync"];
+  let allData=[], jobs=[], users=[], interviews=[], ROLE="Recruiter", ASSIGNED=[], candView="list", selected=new Set();
+  const el=id=>document.getElementById(id);
+  const isAdmin=()=>ROLE.toLowerCase()==="admin";
+  const canEdit=()=>ROLE.toLowerCase()!=="viewer";
+  const showLoading=s=>el('loading').classList.toggle('d-none',!s);
+
+  window.onload=()=>{
+    ROLE=localStorage.getItem("portalRole")||"Recruiter";
+    ASSIGNED=(localStorage.getItem("portalJobs")||"").split(',').map(s=>s.trim()).filter(Boolean);
+    const sk=localStorage.getItem('geminiKey'); if(sk&&el('apiKey'))el('apiKey').value=sk;
+    el('whoami').innerText=localStorage.getItem("portalUser")||"user"; el('roleLabel').innerText=ROLE;
+    if(!isAdmin()) document.querySelectorAll('.nav-link.admin').forEach(t=>t.style.display='none');
+    if(!canEdit()) document.querySelectorAll('.nav-link.perm').forEach(t=>t.style.display='none');
+    el('scopeNote').innerText = isAdmin()?"Full access" : (ASSIGNED.length?("Scoped to "+ASSIGNED.length+" job(s)"):"All records (no scope set)");
+    fetchConfig(); setupDrag(); setupDropZone(); renderStarPicker(0); fetchData();
+  };
+  function nav(v,elm){ document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+    el('view-'+v).classList.add('active');
+    document.querySelectorAll('.sidebar .nav-link').forEach(t=>t.classList.remove('active')); elm.classList.add('active');
+    document.querySelector('.sidebar').classList.remove('open');
+    if(v==='admin') fetchUsers();
+    if(v==='intv'){ buildIvCandidates(); fetchInterviews(); }
+  }
+
+  // ── key pool + Gemini (browser) with rotation ──
+  let REMOTE_KEYS=[];
+  function fetchConfig(){ fetch(`${API_URL}?action=getConfig`).then(r=>r.json()).then(res=>{
+    if(res.status==="success"){ REMOTE_KEYS=res.geminiKeys&&res.geminiKeys.length?res.geminiKeys:(res.geminiKey?[res.geminiKey]:[]);
+      if(el('apiKey')&&!el('apiKey').value&&REMOTE_KEYS.length)el('apiKey').placeholder=REMOTE_KEYS.length+" key(s) loaded from server"; }}).catch(()=>{}); }
+  const GEMINI_MODEL_C="gemini-flash-latest", RETRIES_PER_KEY_C=2, sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  function keyPool(){ const m=(el('apiKey').value||'').trim(), s=(localStorage.getItem('geminiKey')||'').trim();
+    const p=[m,...REMOTE_KEYS,s].map(k=>(k||'').trim()).filter(Boolean); return p.filter((k,i)=>p.indexOf(k)===i); }
+  async function gemini(parts){
+    const keys=keyPool(); if(!keys.length)throw new Error("No Gemini key configured.");
+    const body=JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:"application/json",temperature:0.2}});
+    let last="no attempt";
+    for(let k=0;k<keys.length;k++){ for(let a=0;a<=RETRIES_PER_KEY_C;a++){
+      let res; try{ res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL_C}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','X-goog-api-key':keys[k]},body}); }
+      catch(e){ last="key#"+(k+1)+" network "+e; if(a<RETRIES_PER_KEY_C){await sleep(1500*(a+1));continue;} break; }
+      if(res.ok){ const j=await res.json(); return JSON.parse(j.candidates[0].content.parts[0].text); }
+      let msg=""; try{msg=(await res.json()).error?.message||"";}catch(e){}
+      last="key#"+(k+1)+" HTTP "+res.status+(msg?": "+msg.slice(0,110):"");
+      if(res.status===429||res.status>=500){ if(a<RETRIES_PER_KEY_C){await sleep(1500*(a+1));continue;} break; } break;
+    }}
+    throw new Error(`All ${keys.length} key(s) failed. Last: ${last}`);
+  }
+
+  // ── data ──
+  function fetchData(){ showLoading(true);
+    Promise.all([
+      fetch(`${API_URL}?action=read&sheetName=${encodeURIComponent(TARGET_TAB)}`).then(r=>r.json()),
+      fetch(`${API_URL}?action=read&sheetName=${encodeURIComponent(JOBS_TAB)}`).then(r=>r.json()).catch(()=>({status:"error"}))
+    ]).then(([c,j])=>{ if(c.status==="success")allData=c.data; if(j&&j.status==="success")jobs=j.data; renderAll(); showLoading(false); })
+      .catch(e=>{console.error(e);showLoading(false);});
+  }
+  const sc=r=>parseInt(r["AI Score"])||0;
+  const pos=r=>r["Position ID."]||r["Position ID"]||'';
+  const jobById=id=>jobs.find(j=>S(j["Job ID"])===S(id));
+  const scopedCands=()=> isAdmin()||!ASSIGNED.length ? allData : allData.filter(r=>ASSIGNED.includes(S(r["Tagged Job"])));
+  const scopedJobs =()=> isAdmin()||!ASSIGNED.length ? jobs : jobs.filter(j=>ASSIGNED.includes(S(j["Job ID"])));
+  function renderAll(){ markDupes(); renderMetrics(); renderFunnel(); renderSources(); renderBoard(); buildFilters(); buildJobDropdowns(); renderCands(); renderJobs(); }
+
+  function markDupes(){ const seen={}; allData.forEach(r=>{ const k=(S(r["Mail Id"])+'|'+S(r["Contact No"])).toLowerCase(); r.__dupe=false;
+    if(k!=='|'){ if(seen[k]){r.__dupe=true;allData[seen[k]].__dupe=true;} else seen[k]=allData.indexOf(r);} }); }
+
+  // ── dashboard ──
+  function renderMetrics(){
+    const d=scopedCands(); const c=STAGES.reduce((a,s)=>(a[s]=0,a),{}); let acc=0,scSum=0,scN=0;
+    d.forEach(r=>{ if(c[r["Candidate Status"]]!==undefined)c[r["Candidate Status"]]++; if(S(r["Offer Acceptance"])==="Accepted")acc++; if(sc(r)){scSum+=sc(r);scN++;} });
+    const offered=c.Offered+c.Joined, accRate=offered?Math.round(acc/offered*100):0, avg=scN?Math.round(scSum/scN):0;
+    const cards=[["Total",d.length,"g-blue","people-fill"],["Applied",c.Applied,"g-cyan","inbox-fill"],["Interviewing",c.Interviewing,"g-amber","chat-dots-fill"],
+      ["Offered",c.Offered,"g-violet","envelope-paper-fill"],["Joined",c.Joined,"g-green","check-circle-fill"],["Avg match",avg,"g-rose","graph-up"],["Accept %",accRate+"%","g-slate","hand-thumbs-up-fill"]];
+    el('metrics').innerHTML=cards.map(([l,v,g,ic])=>`<div class="col-6 col-md-4 col-xl"><div class="stat ${g} p-3"><div class="v">${v}</div><div class="l">${l}</div><i class="bi bi-${ic}"></i></div></div>`).join('');
+  }
+  function bar(label,val,max,color){ return `<div class="mb-2"><div class="d-flex justify-content-between small"><span>${esc(label)}</span><span class="fw-semibold">${val}</span></div>
+    <div class="progress" style="height:9px"><div class="progress-bar" style="width:${Math.max(3,val/max*100)}%;background:${color}"></div></div></div>`; }
+  function renderFunnel(){ const d=scopedCands(); const c=STAGES.reduce((a,s)=>(a[s]=0,a),{}); d.forEach(r=>{if(c[r["Candidate Status"]]!==undefined)c[r["Candidate Status"]]++;});
+    const max=Math.max(1,...STAGES.map(s=>c[s])); el('funnel').innerHTML=STAGES.map(s=>bar(s,c[s],max,COLORS[s])).join(''); }
+  function renderSources(){ const d=scopedCands(); const m={}; d.forEach(r=>{const s=r["Source"]||"Unknown";m[s]=(m[s]||0)+1;});
+    const ent=Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,8), max=Math.max(1,...ent.map(e=>e[1]));
+    el('sources').innerHTML=ent.length?ent.map(([s,n])=>bar(s,n,max,"#1763ff")).join(''):'<p class="text-muted small mb-0">No source data yet.</p>'; }
+
+  // ── pipeline ──
+  function renderBoard(){ const d=scopedCands();
+    el('board').innerHTML=STAGES.map(s=>{ const items=d.filter(r=>r["Candidate Status"]===s);
+      return `<div class="col"><div class="kcol" data-stage="${s}" style="border-top-color:${COLORS[s]}">
+        <div class="d-flex justify-content-between mb-2"><span class="fw-bold small text-uppercase">${s}</span><span class="badge rounded-pill bg-light text-dark">${items.length}</span></div>
+        ${items.map(kcard).join('')}</div></div>`; }).join('');
+    document.querySelectorAll('.kcard').forEach(c=>c.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain',c.dataset.row)));
+  }
+  function kcard(r){ const s=sc(r), chip=s?`<span class="badge" style="background:${scoreColor(s)}">${s}</span>`:'';
+    const cv=r["Resume"]?`<a href="${r["Resume"]}" target="_blank" onclick="event.stopPropagation()"><i class="bi bi-file-earmark-text"></i></a>`:'';
+    return `<div class="kcard" draggable="${canEdit()}" data-row="${r.rowNumber}" onclick="editRecord(${r.rowNumber})">
+      <div class="d-flex justify-content-between"><b class="small">${esc(r["Candidate Name"])||'—'}</b>${chip}</div>
+      <div class="text-muted" style="font-size:.78rem">${esc(r["Role"])||''}</div>
+      <div class="d-flex justify-content-between mt-1" style="font-size:.72rem"><span class="text-muted">${esc(r["Current Company"])||'—'}</span>${cv}</div></div>`; }
+  function setupDrag(){
+    document.addEventListener('dragover',e=>{const c=e.target.closest('.kcol');if(!c)return;e.preventDefault();c.classList.add('drop');});
+    document.addEventListener('dragleave',e=>{const c=e.target.closest('.kcol');if(c)c.classList.remove('drop');});
+    document.addEventListener('drop',e=>{const c=e.target.closest('.kcol');if(!c)return;e.preventDefault();c.classList.remove('drop');
+      if(!canEdit())return; moveStage(parseInt(e.dataTransfer.getData('text/plain')),c.dataset.stage);});
+  }
+  function moveStage(rn,stage){ const r=allData.find(x=>x.rowNumber===rn); if(!r||r["Candidate Status"]===stage)return;
+    r["Candidate Status"]=stage; renderAll();
+    fetch(`${API_URL}?action=update&sheetName=${encodeURIComponent(TARGET_TAB)}&rowNumber=${rn}&${encodeURIComponent("Candidate Status")}=${encodeURIComponent(stage)}`).then(r=>r.json()).catch(e=>{console.error(e);fetchData();}); }
+
+  // ── candidates ──
+  function buildFilters(){ const d=scopedCands();
+    el('fStage').innerHTML='<option value="">All stages</option>'+STAGES.map(s=>`<option>${s}</option>`).join('');
+    el('fSource').innerHTML='<option value="">All sources</option>'+[...new Set(d.map(r=>r["Source"]).filter(Boolean))].map(s=>`<option>${esc(s)}</option>`).join('');
+    el('fJob').innerHTML='<option value="">All jobs</option>'+scopedJobs().map(j=>`<option value="${esc(j["Job ID"])}">${esc(j["Job ID"])} · ${esc(j["Job Title"])}</option>`).join('');
+  }
+  const starsFor=r=>{let n=parseInt(r["Stars"]); if(!n){const s=sc(r);n=s?Math.max(1,Math.round(s/20)):0;} return Math.min(5,n);};
+  const r10For=r=>{let v=parseFloat(r["Rating10"]); if(isNaN(v)){const s=sc(r);v=s?Math.round(s/10*10)/10:0;} return v;};
+  const starHTML=n=>`<span class="stars">${'★'.repeat(n)}<span class="off">${'★'.repeat(5-n)}</span></span>`;
+  const r10Badge=v=>v?`<span class="r10" style="background:${scoreColor(v*10)}">${v}</span>`:'—';
+  function setCandView(v){ candView=v;
+    el('vList').className='btn btn-sm '+(v==='list'?'btn-primary':'btn-outline-primary');
+    el('vGrid').className='btn btn-sm '+(v==='grid'?'btn-primary':'btn-outline-primary');
+    el('candList').style.display=v==='list'?'block':'none'; el('candGrid').style.display=v==='grid'?'flex':'none'; renderCands(); }
+  function toggleSelectAll(cb){ getRows().forEach(r=>cb.checked?selected.add(r.rowNumber):selected.delete(r.rowNumber)); renderCands(); }
+  function onSel(rn,cb){ cb.checked?selected.add(rn):selected.delete(rn); }
+  function getRows(){ const q=(el('search').value||'').toLowerCase(), fst=el('fStage').value, fsr=el('fSource').value, fjb=el('fJob').value, sort=el('sort').value;
+    let rows=scopedCands().filter(r=>{ const hay=[r["Candidate Name"],r["Role"],r["Current Company"],r["Mail Id"],r["Designation"],r["Remarks"],r["Score Notes"]].map(S).join(' ').toLowerCase();
+      return (!q||hay.includes(q))&&(!fst||r["Candidate Status"]===fst)&&(!fsr||r["Source"]===fsr)&&(!fjb||S(r["Tagged Job"])===S(fjb)); });
+    if(sort==="score")rows.sort((a,b)=>sc(b)-sc(a)); else if(sort==="stars")rows.sort((a,b)=>starsFor(b)-starsFor(a)); else if(sort==="name")rows.sort((a,b)=>S(a["Candidate Name"]).localeCompare(S(b["Candidate Name"])));
+    return rows; }
+  function renderCands(){ candView==='grid'?renderGrid():renderList(); }
+  function renderList(){ const rows=getRows();
+    el('tableBody').innerHTML=rows.map(r=>{ const s=sc(r);
+      const tag=`<span class="badge" style="background:${COLORS[r["Candidate Status"]]||'#94a3b8'}">${esc(r["Candidate Status"])||''}</span>`;
+      const sChip=s?`<span class="badge" style="background:${scoreColor(s)}">${s}</span>`:'—';
+      const cv=r["Resume"]?`<a href="${r["Resume"]}" target="_blank">View</a>`:'—';
+      const job=r["Tagged Job"]?`<span class="tagchip">${esc(r["Tagged Job"])}</span>`:'—';
+      const act=canEdit()?`<button class="btn btn-sm btn-outline-warning py-0" onclick="editRecord(${r.rowNumber})"><i class="bi bi-pencil"></i></button> <button class="btn btn-sm btn-outline-danger py-0" onclick="deleteRecord(${r.rowNumber})"><i class="bi bi-trash"></i></button>`:'<span class="text-muted small">view</span>';
+      return `<tr class="${r.__dupe?'dupe-row':''}"><td><input type="checkbox" class="form-check-input" ${selected.has(r.rowNumber)?'checked':''} onclick="onSel(${r.rowNumber},this)"></td>
+        <td><span class="text-muted small">${esc(r["Candidate Code"])||'—'}</span></td>
+        <td class="fw-semibold">${esc(r["Candidate Name"])||''}${r.__dupe?' <span class="badge bg-warning text-dark">dup</span>':''}</td>
+        <td>${sChip}</td><td>${starHTML(starsFor(r))} ${r10Badge(r10For(r))}</td><td>${esc(r["Role"])||''}</td><td>${esc(r["Current Company"])||'—'}</td>
+        <td>${tag}</td><td>${job}</td><td><span class="badge bg-light text-dark">${esc(r["Added By"])||'—'}</span></td><td>${esc(r["Contact No"])||''}</td><td>${cv}</td>
+        <td><button class="btn btn-sm btn-outline-primary py-0" onclick="downloadProfile(${r.rowNumber})"><i class="bi bi-download"></i></button></td><td>${act}</td></tr>`;
+    }).join('')||'<tr><td colspan="14" class="text-muted text-center">No candidates.</td></tr>'; }
+  function renderGrid(){ const rows=getRows();
+    el('candGrid').innerHTML=rows.map(r=>{ const ini=(S(r["Candidate Name"]).split(' ').map(x=>x[0]).join('').substring(0,2)||'CV').toUpperCase(); const s=sc(r);
+      const cv=r["Resume"]?`<a class="btn btn-sm btn-outline-primary" href="${r["Resume"]}" target="_blank">CV</a>`:'';
+      const ed=canEdit()?`<button class="btn btn-sm btn-outline-warning" onclick="editRecord(${r.rowNumber})">Edit</button>`:'';
+      return `<div class="col-12 col-md-6 col-xl-4"><div class="card ccard p-3 h-100 ${r.__dupe?'dupe-row':''}">
+        <div class="d-flex gap-2 align-items-center mb-2"><div class="ava">${esc(ini)}</div>
+          <div class="flex-grow-1"><div class="fw-bold">${esc(r["Candidate Name"])||'—'}</div><div class="text-muted small">${esc(r["Role"])||''}</div></div>
+          <input type="checkbox" class="form-check-input" ${selected.has(r.rowNumber)?'checked':''} onclick="onSel(${r.rowNumber},this)"></div>
+        <div class="small text-secondary mb-1"><i class="bi bi-building"></i> ${esc(r["Current Company"])||'—'}</div>
+        <div class="d-flex justify-content-between align-items-center mb-1">${starHTML(starsFor(r))}<span>${r10Badge(r10For(r))} ${s?`<span class="badge" style="background:${scoreColor(s)}">${s}</span>`:''}</span></div>
+        <div class="d-flex justify-content-between align-items-center"><span class="badge" style="background:${COLORS[r["Candidate Status"]]||'#94a3b8'}">${esc(r["Candidate Status"])||''}</span>${r["Tagged Job"]?`<span class="tagchip">${esc(r["Tagged Job"])}</span>`:''}</div>
+        <div class="d-flex gap-1 mt-2">${cv}<button class="btn btn-sm btn-outline-primary" onclick="downloadProfile(${r.rowNumber})">Profile</button>${ed}</div>
+      </div></div>`; }).join('')||'<p class="text-muted">No candidates match.</p>'; }
+
+  // ── jobs ──
+  function buildJobDropdowns(){ const opts='<option value="">— none —</option>'+scopedJobs().map(j=>`<option value="${esc(j["Job ID"])}">${esc(j["Job ID"])} · ${esc(j["Job Title"])}${j["Status"]&&j["Status"]!=="Open"?" ("+esc(j["Status"])+")":""}</option>`).join('');
+    if(el('jobSelect')){const v=el('jobSelect').value; el('jobSelect').innerHTML=opts; el('jobSelect').value=v;}
+    if(el('uJobs')) el('uJobs').innerHTML=jobs.map(j=>`<option value="${esc(j["Job ID"])}">${esc(j["Job ID"])} · ${esc(j["Job Title"])}</option>`).join(''); }
+  function onJobPicked(){ const id=el('jobSelect').value, j=jobById(id); el('Tagged Job').value=id||'';
+    if(j){ if(j["JD"])el('jd').value=j["JD"]; setVal("Role",j["Job Title"]); setVal("Department",j["Department"]); setVal("Position ID",j["Job ID"]); } }
+  function renderJobs(){ const counts={}; allData.forEach(c=>{const t=S(c["Tagged Job"]); if(t)counts[t]=(counts[t]||0)+1;});
+    el('jobsBody').innerHTML=scopedJobs().length?scopedJobs().map(j=>{
+      const act=canEdit()?`<button class="btn btn-sm btn-outline-warning py-0" onclick="editJob(${j.rowNumber})"><i class="bi bi-pencil"></i></button> <button class="btn btn-sm btn-outline-danger py-0" onclick="deleteJob(${j.rowNumber})"><i class="bi bi-trash"></i></button>`:'—';
+      return `<tr><td><span class="tagchip">${esc(j["Job ID"])}</span></td><td class="fw-semibold">${esc(j["Job Title"])}</td><td>${esc(j["Department"])||''}</td>
+        <td>${esc(j["Hiring Manager"])||'—'}${j["HM Email"]?'<br><span class="text-muted small">'+esc(j["HM Email"])+'</span>':''}</td>
+        <td>${esc(j["HOD"])||'—'}${j["HOD Email"]?'<br><span class="text-muted small">'+esc(j["HOD Email"])+'</span>':''}</td>
+        <td><span class="badge bg-${j["Status"]==="Open"?"success":j["Status"]==="Closed"?"secondary":"warning"}">${esc(j["Status"])||''}</span></td><td>${counts[S(j["Job ID"])]||0}</td><td>${act}</td></tr>`;
+    }).join(''):'<tr><td colspan="8" class="text-muted text-center">No postings.</td></tr>'; }
+  const jobEl=h=>el(h==="Department"?"Job Department":h);
+  function saveJob(action){ if(!canEdit())return alert("Read-only."); if(!el('Job ID').value||!el('Job Title').value)return alert("Job ID and Title required.");
+    showLoading(true); let url=`${API_URL}?action=${action}&sheetName=${encodeURIComponent(JOBS_TAB)}`;
+    if(action==='update')url+=`&rowNumber=${el('jobRow').value}`;
+    jobFields.forEach(h=>{const e2=jobEl(h);if(e2)url+=`&${encodeURIComponent(h)}=${encodeURIComponent(e2.value)}`;});
+    if(action==='create')url+=`&Posted Date=${encodeURIComponent(new Date().toISOString().slice(0,10))}`;
+    fetch(url).then(r=>r.json()).then(res=>{alert(res.message);resetJobForm();fetchData();}).catch(e=>{console.error(e);showLoading(false);}); }
+  function editJob(rn){ const j=jobs.find(x=>x.rowNumber===rn);if(!j)return; el('jobRow').value=rn; jobFields.forEach(h=>{const e2=jobEl(h);if(e2)e2.value=j[h]||'';});
+    el('jobSubmit').style.display='none'; el('jobUpdate').style.display='inline-block'; el('jobCancel').style.display='inline-block'; window.scrollTo({top:0,behavior:'smooth'}); }
+  function deleteJob(rn){ if(!canEdit())return; if(!confirm("Delete posting?"))return; showLoading(true);
+    fetch(`${API_URL}?action=delete&sheetName=${encodeURIComponent(JOBS_TAB)}&rowNumber=${rn}`).then(r=>r.json()).then(res=>{alert(res.message);fetchData();}).catch(e=>{console.error(e);showLoading(false);}); }
+  function resetJobForm(){ el('jobRow').value=''; jobFields.forEach(h=>{const e2=jobEl(h);if(e2)e2.value='';}); el('Status').value='Open';
+    el('jobSubmit').style.display='inline-block'; el('jobUpdate').style.display='none'; el('jobCancel').style.display='none'; }
+
+  // ── admin: users ──
+  function fetchUsers(){ if(!isAdmin())return; fetch(`${API_URL}?action=userList`).then(r=>r.json()).then(res=>{ if(res.status==="success"){users=res.data;renderUsers();} }).catch(e=>console.error(e)); }
+  function renderUsers(){ el('usersBody').innerHTML=users.length?users.map(u=>{
+    const jb=S(u.assignedJobs)?S(u.assignedJobs).split(',').map(x=>`<span class="tagchip">${esc(x.trim())}</span>`).join(' '):'<span class="text-muted small">all</span>';
+    return `<tr><td class="fw-semibold">${esc(u.username)}</td><td><span class="badge bg-${u.role==='Admin'?'primary':u.role==='Viewer'?'secondary':'info'}">${esc(u.role)}</span></td>
+      <td>${jb}</td><td><button class="btn btn-sm btn-outline-warning py-0" onclick="editUser(${u.rowNumber})"><i class="bi bi-pencil"></i></button> <button class="btn btn-sm btn-outline-danger py-0" onclick="deleteUser(${u.rowNumber})"><i class="bi bi-trash"></i></button></td></tr>`;
+  }).join(''):'<tr><td colspan="4" class="text-muted text-center">No users.</td></tr>'; }
+  function selectedUserJobs(){ return [...el('uJobs').selectedOptions].map(o=>o.value).join(','); }
+  function saveUser(action){ if(!isAdmin())return; if(!el('uName').value||(action==='userCreate'&&!el('uPass').value))return alert("Username and password required.");
+    showLoading(true); let url=`${API_URL}?action=${action}&username=${encodeURIComponent(el('uName').value)}&password=${encodeURIComponent(el('uPass').value)}&role=${encodeURIComponent(el('uRole').value)}&assignedJobs=${encodeURIComponent(selectedUserJobs())}`;
+    if(action==='userUpdate')url+=`&rowNumber=${el('userRow').value}`;
+    fetch(url).then(r=>r.json()).then(res=>{alert(res.message);resetUserForm();fetchUsers();}).catch(e=>{console.error(e);showLoading(false);}); }
+  function editUser(rn){ const u=users.find(x=>x.rowNumber===rn);if(!u)return; el('userRow').value=rn; el('uName').value=u.username; el('uPass').value=''; el('uRole').value=u.role;
+    const set=S(u.assignedJobs).split(',').map(x=>x.trim()); [...el('uJobs').options].forEach(o=>o.selected=set.includes(o.value));
+    el('userSubmit').style.display='none'; el('userUpdate').style.display='inline-block'; el('userCancel').style.display='inline-block'; }
+  function deleteUser(rn){ if(!isAdmin())return; if(!confirm("Remove user?"))return; showLoading(true);
+    fetch(`${API_URL}?action=userDelete&rowNumber=${rn}`).then(r=>r.json()).then(res=>{alert(res.message);fetchUsers();}).catch(e=>{console.error(e);showLoading(false);}); }
+  function resetUserForm(){ el('userRow').value=''; el('uName').value='';el('uPass').value='';el('uRole').value='Recruiter'; [...el('uJobs').options].forEach(o=>o.selected=false);
+    el('userSubmit').style.display='inline-block'; el('userUpdate').style.display='none'; el('userCancel').style.display='none'; }
+
+  // ── candidate CRUD ──
+  function genCode(){ return "CND-"+Date.now().toString(36).toUpperCase()+"-"+Math.random().toString(36).slice(2,5).toUpperCase(); }
+  function saveRecord(action){ if(!canEdit())return alert("Read-only."); showLoading(true);
+    if(!el('Candidate Code').value) el('Candidate Code').value=genCode();
+    if(!el('Added By').value) el('Added By').value=localStorage.getItem("portalUser")||ROLE;
+    let url=`${API_URL}?action=${action}&sheetName=${encodeURIComponent(TARGET_TAB)}`; if(action==='update')url+=`&rowNumber=${el('rowNumber').value}`;
+    fields.forEach(f=>{const e2=el(f);if(e2)url+=`&${encodeURIComponent(f)}=${encodeURIComponent(e2.value)}`;});
+    fetch(url).then(r=>r.json()).then(res=>{alert(res.message);resetForm();fetchData();nav('cands',document.querySelector('[data-v="cands"]'));}).catch(e=>{console.error(e);showLoading(false);}); }
+  function editRecord(rn){ const r=allData.find(x=>x.rowNumber===rn);if(!r)return; if(!canEdit()){nav('cands',document.querySelector('[data-v="cands"]'));return;}
+    nav('add',document.querySelector('[data-v="add"]'));
+    el('rowNumber').value=rn; el('Resume').value=r["Resume"]||''; el('Profile JSON').value=r["Profile JSON"]||''; el('Tagged Job').value=r["Tagged Job"]||''; el('Added By').value=r["Added By"]||'';
+    fields.forEach(f=>{const e2=el(f);if(e2&&e2.type!=='hidden')e2.value=(r[f]!==undefined?r[f]:(f==="Position ID"?pos(r):''))||'';});
+    if(el('jobSelect'))el('jobSelect').value=S(r["Tagged Job"]); renderStarPicker(parseInt(r["Stars"])||0);
+    el('submitBtn').style.display='none'; el('updateBtn').style.display='inline-block'; el('cancelBtn').style.display='inline-block'; el('scorebox').style.display='none'; window.scrollTo({top:0,behavior:'smooth'}); }
+  function deleteRecord(rn){ if(!canEdit())return; if(!confirm("Delete record?"))return; showLoading(true);
+    fetch(`${API_URL}?action=delete&sheetName=${encodeURIComponent(TARGET_TAB)}&rowNumber=${rn}`).then(r=>r.json()).then(res=>{alert(res.message);fetchData();}).catch(e=>{console.error(e);showLoading(false);}); }
+  function resetForm(){ ['rowNumber','Resume','Profile JSON','Tagged Job'].forEach(i=>el(i).value=''); fields.forEach(f=>{const e2=el(f);if(e2&&e2.type!=='hidden')e2.value='';});
+    el('Candidate Code').value=genCode(); el('Added By').value=localStorage.getItem("portalUser")||ROLE;
+    el('parseStatus').innerText='';el('scoreStatus').innerText='';el('resumeFile').value='';el('jd').value=''; el('scorebox').style.display='none';el('dupeWarn').style.display='none';
+    if(el('jobSelect'))el('jobSelect').value=''; renderStarPicker(0);
+    el('submitBtn').style.display='inline-block';el('updateBtn').style.display='none';el('cancelBtn').style.display='none'; }
+  function checkDupe(){ const em=(el('Mail Id').value||'').toLowerCase().trim(), ph=(el('Contact No').value||'').trim(), cur=el('rowNumber').value;
+    const hit=allData.find(r=>String(r.rowNumber)!==cur&&((em&&S(r["Mail Id"]).toLowerCase().trim()===em)||(ph&&S(r["Contact No"]).trim()===ph)));
+    const w=el('dupeWarn'); if(hit){w.style.display='block';w.innerHTML=`<i class="bi bi-exclamation-triangle"></i> Possible duplicate: <b>${esc(hit["Candidate Name"]||'existing record')}</b> already has this email/phone (row ${hit.rowNumber}).`;} else w.style.display='none'; }
+
+  // ── ratings ──
+  function syncRatings(){ const s=parseInt(el('AI Score').value)||0; if(s){setVal("Rating10",Math.round(s/10*10)/10); renderStarPicker(Math.min(5,Math.max(1,Math.round(s/20))));} }
+  function renderStarPicker(n){ el('Stars').value=n||''; const e2=el('starPick'); if(!e2)return; e2.innerHTML=[1,2,3,4,5].map(i=>`<span class="${i<=n?'on':''}" onclick="setStars(${i})">★</span>`).join(''); }
+  function setStars(n){ renderStarPicker(n); setVal("Rating10",n*2); }
+
+  // ── resume parse / score / autotag ──
+  if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+  let extractCache={name:null,text:null};
+  function onFilePicked(auto){const f=el('resumeFile').files[0];extractCache={name:null,text:null};
+    el('parseStatus').innerHTML=f?`<span class="text-primary fw-semibold">${f.name} ready</span>`:'';
+    if(auto&&f) parseSelectedResume(); }
+  function setupDropZone(){ const z=el('dropZone'); if(!z)return;
+    ['dragenter','dragover'].forEach(ev=>z.addEventListener(ev,e=>{e.preventDefault();z.style.background='#e7efff';}));
+    ['dragleave','drop'].forEach(ev=>z.addEventListener(ev,e=>{e.preventDefault();z.style.background='';}));
+    z.addEventListener('drop',e=>{ const f=e.dataTransfer.files[0]; if(!f)return;
+      const dt=new DataTransfer(); dt.items.add(f); el('resumeFile').files=dt.files; onFilePicked(true); });
+  }
+  async function generateJD(){ const st=el('jdStatus'); const title=el('Job Title').value, dept=el('Job Department').value, loc=el('Location').value, keys=el('jdKeys').value;
+    if(!title&&!keys){st.className="small text-danger";st.innerText="Enter a job title or key inputs first.";return;}
+    try{ st.className="small text-primary";st.innerText="Generating JD with AI…";
+      const d=await gemini([{text:'Write a professional, structured job description. Return ONLY JSON {"jd":"..."} where jd is plain text with sections (About the Role, Key Responsibilities, Required Skills, Preferred, What We Offer). '
+        +`Title: ${title}. Department: ${dept}. Location: ${loc}. Key inputs: ${keys}.`}]);
+      el('JD').value=d.jd||''; st.className="small text-success";st.innerText="JD generated — review and edit as needed.";
+    }catch(e){console.error(e);st.className="small text-danger";st.innerText="Failed: "+e.message;} }
+  function toBase64(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=()=>rej(new Error("read failed"));r.readAsDataURL(file);});}
+  function postJSON(p){return fetch(API_URL,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(p)}).then(r=>r.json());}
+  async function extractText(file){ if(extractCache.name===file.name&&extractCache.text)return extractCache.text;
+    const buf=await file.arrayBuffer();let text="";
+    if(file.name.toLowerCase().endsWith('.pdf')){const pdf=await pdfjsLib.getDocument({data:buf}).promise;for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i);const c=await pg.getTextContent();text+=c.items.map(it=>it.str).join(" ")+"\n";}}
+    else if(file.name.toLowerCase().endsWith('.docx')){text=(await mammoth.extractRawText({arrayBuffer:buf})).value;} else return null;
+    if(!text.trim())return null; extractCache={name:file.name,text}; return text; }
+  const P_PARSE='Parse the resume and return ONLY JSON (empty string if absent, no markdown): {"Candidate Name":"","Mail Id":"","Contact No":"","Designation":"","Department":"","Role":"","Source":"","Skills":"","Summary":"","current_company":"","linkedin_url":"","experience":[{"company":"","role":"","start_year":"","end_year":"","duration":"","description":""}],"education":[{"institution":"","degree":"","year":""}]}. "Role"=most recent title. "current_company"=present employer. "Skills"=comma-separated. "Summary"=one sentence.';
+  const P_SCORE_ADDON=' Also append to the SAME JSON: "score"(0-100 vs JD),"verdict"(short),"strengths"(array≤4),"gaps"(array≤4).';
+  const P_SCORE='Score the resume vs the JOB DESCRIPTION. Return ONLY JSON: {"score":0,"verdict":"","strengths":["",""],"gaps":["",""]}.';
+  const P_KIT='Build a first-round screening kit. Return ONLY JSON: {"questions":[{"q":"","focus":""}],"scorecard":[{"criterion":"","weight":""}]}. 6-8 questions, 4-6 weighted criteria ~100%.';
+  function buildParts(prompt,text,f,data){ return text?[{text:prompt+"\n\nRESUME TEXT:\n"+text}]:[{inline_data:{mime_type:f.type||"application/pdf",data}},{text:prompt}]; }
+  function applyParsed(p){ setVal("Candidate Name",p["Candidate Name"]);setVal("Mail Id",p["Mail Id"]);setVal("Contact No",p["Contact No"]);
+    setVal("Designation",p["Designation"]);setVal("Department",p["Department"]);setVal("Role",p["Role"]); if(p["Source"])setVal("Source",p["Source"]);
+    const co=p["current_company"]||(p.experience&&p.experience[0]&&p.experience[0].company); if(co)setVal("Current Company",co);
+    const note=[p["Summary"],p["Skills"]?("Skills: "+p["Skills"]):""].filter(Boolean).join(" — "); if(note)setVal("Remarks",note);
+    el('Profile JSON').value=JSON.stringify(p).slice(0,49000); checkDupe(); }
+  async function parseSelectedResume(){ const f=el('resumeFile').files[0],st=el('parseStatus'); if(!f){st.className="small text-danger";st.innerText="Pick a file first.";return;}
+    try{ st.className="small text-primary";st.innerText="Reading document…"; const text=await extractText(f); const data=text?null:await toBase64(f); const jd=(el('jd').value||'').trim();
+      st.innerText=jd?"Parsing & scoring…":"Parsing…"; const prompt=jd?(P_PARSE+P_SCORE_ADDON+"\n\nJOB DESCRIPTION:\n"+jd):P_PARSE;
+      const p=await gemini(buildParts(prompt,text,f,data)); applyParsed(p); if(jd&&p.score!==undefined)showScore(p);
+      st.innerText="Saving to Drive…"; const dd=data||await toBase64(f); const up=await postJSON({action:"uploadResume",fileData:dd,mimeType:f.type||"application/pdf",fileName:f.name});
+      if(up.status==="success"&&up.link)el('Resume').value=up.link;
+      st.className="small text-success"; st.innerHTML=`Parsed &amp; stored. ${up.link?'<a href="'+up.link+'" target="_blank">View CV</a>':''} Review, then Register.`;
+    }catch(e){console.error(e);st.className="small text-danger";st.innerText="Failed: "+e.message;} }
+  async function scoreSelectedResume(){ const f=el('resumeFile').files[0],st=el('scoreStatus'); if(!f){st.className="small text-danger";st.innerText="Pick a file first.";return;}
+    const jd=(el('jd').value||'').trim(); if(!jd){st.className="small text-danger";st.innerText="Paste a JD first.";return;}
+    try{ st.className="small text-primary";st.innerText="Scoring…"; const text=await extractText(f); const data=text?null:await toBase64(f);
+      const d=await gemini(buildParts(P_SCORE+"\n\nJOB DESCRIPTION:\n"+jd,text,f,data)); showScore(d); st.className="small text-success";st.innerText="Scored — saved to AI Match.";
+    }catch(e){console.error(e);st.className="small text-danger";st.innerText="Failed: "+e.message;} }
+  function showScore(d){ setVal("AI Score",d.score); setVal("Score Notes",(d.verdict||"")+(d.gaps&&d.gaps.length?(" | Gaps: "+d.gaps.join("; ")):"")); syncRatings();
+    el('scorebox').style.display='block';
+    el('scorebox').innerHTML=`<div class="d-flex gap-3 align-items-center mb-2"><div class="ring" style="background:${scoreColor(d.score)}">${d.score||0}</div>
+      <div><b>${esc(d.verdict||'Assessed')}</b> ${starHTML(Math.min(5,Math.max(1,Math.round((d.score||0)/20))))}<div class="text-muted small">AI match vs JD</div></div></div>
+      <div class="row small"><div class="col-6"><b>Strengths</b><ul class="mb-0">${(d.strengths||[]).map(x=>`<li>${esc(x)}</li>`).join('')||'<li>—</li>'}</ul></div>
+      <div class="col-6"><b>Gaps</b><ul class="mb-0">${(d.gaps||[]).map(x=>`<li>${esc(x)}</li>`).join('')||'<li>—</li>'}</ul></div></div>`; }
+  async function autoTagBestJob(){ const st=el('scoreStatus'); const open=scopedJobs().filter(j=>!j["Status"]||j["Status"]==="Open");
+    if(!open.length){st.className="small text-danger";st.innerText="No open postings to match.";return;}
+    const f=el('resumeFile').files[0]; let text=f?await extractText(f):null;
+    if(!text)text=[el('Role').value,el('Designation').value,el('Remarks').value,el('Profile JSON').value].filter(Boolean).join(' ');
+    if(!text.trim()){st.className="small text-danger";st.innerText="Parse a resume first.";return;}
+    try{ st.className="small text-primary";st.innerText="Matching to open jobs…";
+      const list=open.map(j=>`- ${j["Job ID"]}: ${j["Job Title"]} | ${S(j["JD"]).slice(0,500)}`).join("\n");
+      const d=await gemini([{text:'Match candidate to best job. ONLY JSON {"job_id":"","score":0,"verdict":"","remarks":""}. job_id exact from list.\n\nJOBS:\n'+list+'\n\nCANDIDATE:\n'+text.slice(0,6000)}]);
+      const j=jobById(d.job_id); el('Tagged Job').value=d.job_id||''; if(el('jobSelect'))el('jobSelect').value=S(d.job_id);
+      if(j){setVal("Role",j["Job Title"]);setVal("Department",j["Department"]);setVal("Position ID",j["Job ID"]);if(j["JD"])el('jd').value=j["JD"];}
+      setVal("AI Score",d.score); setVal("Score Notes",d.verdict?`${d.verdict} — ${d.remarks||''}`:(d.remarks||'')); syncRatings();
+      st.className="small text-success";st.innerText=`Tagged to ${d.job_id||'—'} (${d.score||0}% fit).`;
+    }catch(e){console.error(e);st.className="small text-danger";st.innerText="Match failed: "+e.message;} }
+
+  // ── interview kit ──
+  async function generateKit(){ const st=el('kitStatus'),out=el('kitOut'),role=el('kitRole').value;
+    if(!role&&!el('kitJd').value){st.className="small text-danger";st.innerText="Enter a role or JD.";return;}
+    try{ st.className="small text-primary";st.innerText="Building…";out.innerHTML="";
+      const d=await gemini([{text:P_KIT+"\n\nROLE: "+role+"\n\nJOB DESCRIPTION:\n"+(el('kitJd').value||"")}]);
+      out.innerHTML=`<div class="sec-title mt-3">Screening questions</div>${(d.questions||[]).map(q=>`<div class="border-start border-primary border-3 bg-light rounded p-2 mb-2"><div class="text-primary small fw-bold text-uppercase">${esc(q.focus||'general')}</div>${esc(q.q)}</div>`).join('')}
+        <div class="sec-title mt-3">Scorecard</div><table class="table table-sm">${(d.scorecard||[]).map(s=>`<tr><td>${esc(s.criterion)}</td><td class="text-end"><span class="badge bg-primary">${esc(s.weight)}</span></td></tr>`).join('')}</table>`;
+      st.className="small text-success";st.innerText="Kit ready.";
+    }catch(e){console.error(e);st.className="small text-danger";st.innerText="Failed: "+e.message;} }
+
+  // ── HTML profiles + sharing ──
+  function profileFromRecord(r){ let p={};try{p=JSON.parse(r["Profile JSON"]||"{}");}catch(e){}
+    return {name:r["Candidate Name"]||p["Candidate Name"]||"Candidate",headline:r["Role"]||p["Role"]||r["Designation"]||"",company:r["Current Company"]||p["current_company"]||"",
+      email:r["Mail Id"]||p["Mail Id"]||"",phone:r["Contact No"]||p["Contact No"]||"",linkedin:p["linkedin_url"]||"",summary:p["Summary"]||r["Remarks"]||"",
+      skills:(p["Skills"]||"").split(',').map(x=>x.trim()).filter(Boolean),experience:p.experience||[],education:p.education||[],
+      score:sc(r),stars:starsFor(r),r10:r10For(r),job:r["Tagged Job"]||"",remarks:r["Score Notes"]||"",status:r["Candidate Status"]||""}; }
+  function profileHTML(d){ const ini=(d.name.split(' ').map(x=>x[0]).join('').substring(0,2)||'CV').toUpperCase(); const stars='★'.repeat(d.stars)+'☆'.repeat(5-d.stars);
+    const skills=d.skills.map(s=>`<span class="tag">${esc(s)}</span>`).join('')||'—';
+    const exp=d.experience.map(e=>`<div class="ti"><div class="tf">${esc(e.duration||((e.start_year||'')+' – '+(e.end_year||'')))}</div><div class="rt">${esc(e.role||'')}</div><div class="cn">${esc(e.company||'')}</div><p>${esc(e.description||'')}</p></div>`).join('')||'<p>—</p>';
+    const edu=d.education.map(e=>`<div class="edu"><b>${esc(e.degree||'')}</b><br>${esc(e.institution||'')}<br><span class="yr">${esc(e.year||'')}</span></div>`).join('')||'<p>—</p>';
+    return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${esc(d.name)} — Profile</title><style>
+      body{font-family:-apple-system,Segoe UI,Arial,sans-serif;max-width:820px;margin:30px auto;padding:0 20px;color:#1e293b}
+      .hd{display:flex;gap:22px;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:20px}
+      .av{width:84px;height:84px;border-radius:50%;background:linear-gradient(135deg,#1763ff,#3b82f6);color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800}
+      h1{margin:0;font-size:24px}.sub{color:#64748b;margin:4px 0}
+      .badges span{display:inline-block;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:20px;padding:4px 12px;font-size:13px;margin:4px 6px 0 0}.pill{background:#eef3ff;color:#1763ff}
+      .mb{display:flex;gap:18px;align-items:center;background:#f6f9ff;border:1px solid #dbe6ff;border-radius:12px;padding:16px;margin:18px 0}
+      .ring{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:18px;background:${scoreColor(d.score)}}
+      .stars{color:#f59e0b;font-size:22px}h2{font-size:15px;text-transform:uppercase;letter-spacing:.05em;border-left:4px solid #1763ff;padding-left:10px;margin:26px 0 12px}
+      .tag{display:inline-block;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;padding:5px 12px;font-size:13px;margin:0 6px 6px 0}
+      .ti{border-left:2px solid #e2e8f0;padding:0 0 14px 16px;margin-left:4px;position:relative}.ti:before{content:'';position:absolute;left:-7px;top:3px;width:11px;height:11px;border-radius:50%;background:#1763ff;border:2px solid #fff}
+      .tf{font-size:12px;font-weight:700;color:#1763ff}.rt{font-weight:700}.cn{color:#64748b;font-size:13px}.ti p{font-size:13px;color:#475569;margin:6px 0 0}
+      .edu{border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:10px;background:#f8fafc;font-size:13px}.yr{color:#1763ff;font-weight:700}
+    </style></head><body>
+      <div class="hd"><div class="av">${esc(ini)}</div><div><h1>${esc(d.name)}</h1><div class="sub">${esc(d.headline)}${d.company?' · '+esc(d.company):''}</div>
+        <div class="badges">${d.email?'<span>✉ '+esc(d.email)+'</span>':''}${d.phone?'<span>📞 '+esc(d.phone)+'</span>':''}${d.linkedin?'<span class="pill">🔗 LinkedIn</span>':''}${d.job?'<span class="pill">Matched to '+esc(d.job)+'</span>':''}</div></div></div>
+      <div class="mb"><div class="ring">${d.score||0}</div><div><div class="stars">${stars}</div><div><b>Rating ${d.r10}/10</b></div></div>
+        <div style="flex:1;font-size:13px;color:#475569"><b>AI matching remarks:</b><br>${esc(d.remarks)||'—'}</div></div>
+      <h2>Summary</h2><p style="font-size:14px;color:#475569">${esc(d.summary)||'—'}</p>
+      <h2>Skills</h2><div>${skills}</div><h2>Experience</h2>${exp}<h2>Education</h2>${edu}
+      <p style="color:#94a3b8;font-size:11px;margin-top:30px">Generated by TalentPool ATS · ${new Date().toLocaleDateString()}</p></body></html>`; }
+  function downloadHTML(fn,html){ const b=new Blob([html],{type:'text/html'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=fn;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000); }
+  function downloadProfile(rn){ const r=allData.find(x=>x.rowNumber===rn);if(!r)return; const d=profileFromRecord(r); downloadHTML(`${S(d.name).replace(/[^\w]+/g,'_')}_Profile.html`,profileHTML(d)); }
+  function downloadProfileFromForm(){ const r={};fields.forEach(f=>{const e2=el(f);if(e2)r[f]=e2.value;}); r["Profile JSON"]=el('Profile JSON').value;
+    if(!r["Candidate Name"])return alert("Parse or fill the form first."); const d=profileFromRecord(r); downloadHTML(`${S(d.name).replace(/[^\w]+/g,'_')}_Profile.html`,profileHTML(d)); }
+  function shareSelected(){ const rows=scopedCands().filter(r=>selected.has(r.rowNumber)); if(!rows.length)return alert("Tick at least one candidate.");
+    const head=['Name','Role','Current Co.','Match','Rating','Stars','Status','Tagged Job','CV','AI remarks'];
+    const body=rows.map(r=>{const d=profileFromRecord(r);const cv=r["Resume"]?`<a href="${r["Resume"]}">CV</a>`:'—';
+      return `<tr><td>${esc(d.name)}</td><td>${esc(r["Role"])||''}</td><td>${esc(d.company)||'—'}</td><td><b style="color:${scoreColor(d.score)}">${d.score}</b></td><td>${d.r10}/10</td>
+        <td style="color:#f59e0b">${'★'.repeat(d.stars)}${'☆'.repeat(5-d.stars)}</td><td>${esc(r["Candidate Status"])||''}</td><td>${esc(r["Tagged Job"])||'—'}</td><td>${cv}</td><td>${esc(d.remarks)||'—'}</td></tr>`;}).join('');
+    const jset=[...new Set(rows.map(r=>S(r["Tagged Job"])).filter(Boolean))].map(jobById).filter(Boolean);
+    const contacts=jset.map(j=>`${esc(j["Job Title"])}: HM ${esc(j["Hiring Manager"]||'—')} &lt;${esc(j["HM Email"]||'')}&gt;, HOD ${esc(j["HOD"]||'—')} &lt;${esc(j["HOD Email"]||'')}&gt;`).join('<br>');
+    const html=`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Candidate shortlist</title><style>body{font-family:-apple-system,Segoe UI,Arial,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#1e293b}
+      h1{font-size:20px}table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}th,td{border:1px solid #e2e8f0;padding:8px 10px;text-align:left}th{background:#0f1b33;color:#fff}
+      .meta{background:#f6f9ff;border:1px solid #dbe6ff;border-radius:10px;padding:12px;font-size:13px;margin:12px 0}a{color:#1763ff}</style></head><body>
+      <h1>Candidate shortlist (${rows.length})</h1>${contacts?`<div class="meta"><b>Tagged hiring contacts</b><br>${contacts}</div>`:''}
+      <table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>
+      <p style="color:#94a3b8;font-size:11px;margin-top:20px">Shared from TalentPool ATS · ${new Date().toLocaleString()}</p></body></html>`;
+    const w=window.open('','_blank'); if(w){w.document.write(html);w.document.close();} downloadHTML(`shortlist_${rows.length}.html`,html); }
+
+  // ── interviews ──
+  function buildIvCandidates(){ const d=scopedCands();
+    el('ivCand').innerHTML='<option value="">— select candidate —</option>'+d.map(r=>`<option value="${r.rowNumber}">${esc(r["Candidate Name"]||'?')}${r["Candidate Code"]?' · '+esc(r["Candidate Code"]):''}</option>`).join(''); }
+  function onIvCandPicked(){ const r=allData.find(x=>String(x.rowNumber)===el('ivCand').value); if(!r)return;
+    el('ivEmail').value=r["Mail Id"]||''; el('ivJob').value=r["Tagged Job"]||'';
+    const j=jobById(r["Tagged Job"]); const panel=j?[j["HM Email"],j["HOD Email"]].filter(Boolean).join(', '):'';
+    if(panel&&!el('ivPanel').value) el('ivPanel').value=panel; }   // auto-add tagged job's HM/HOD as panel
+  function fetchInterviews(){ fetch(`${API_URL}?action=read&sheetName=${encodeURIComponent(INTV_TAB)}`).then(r=>r.json())
+    .then(res=>{ if(res.status==="success"){interviews=res.data;renderInterviews();} }).catch(e=>console.error(e)); }
+  function ivScoped(){ if(isAdmin()||!ASSIGNED.length)return interviews; return interviews.filter(i=>ASSIGNED.includes(S(i["Job ID"]))); }
+  function renderInterviews(){ const rows=ivScoped();
+    el('ivBody').innerHTML=rows.length?rows.map(i=>{
+      const st=S(i["Status"]), syc=S(i["Sync"]);
+      const stBadge=`<span class="badge bg-${st==="Cancelled"?"secondary":st==="Rescheduled"?"warning":"primary"}">${esc(st)||'Scheduled'}</span>`;
+      const syBadge=`<span class="badge bg-${syc==="Done"?"success":syc.indexOf("Error")===0?"danger":"warning text-dark"}">${esc(syc)||'Pending'}</span>`;
+      const act=canEdit()?`<button class="btn btn-sm btn-outline-warning py-0" onclick="editInterview(${i.rowNumber})"><i class="bi bi-pencil"></i></button> <button class="btn btn-sm btn-outline-danger py-0" onclick="cancelInterview(${i.rowNumber})"><i class="bi bi-x-circle"></i></button>`:'—';
+      return `<tr><td class="fw-semibold">${esc(i["Candidate Name"])||''}<br><span class="text-muted small">${esc(i["Candidate Code"])||''}</span></td>
+        <td>${esc(i["Job ID"])||'—'}</td><td>${esc(i["Round"])||''}</td><td>${esc(i["Date"])||''} ${esc(i["Time"])||''}</td>
+        <td>${esc(i["Mode"])||''}</td><td class="small">${esc(i["Interviewers"])||'—'}</td><td>${stBadge}</td><td>${syBadge}</td><td>${act}</td></tr>`;
+    }).join(''):'<tr><td colspan="9" class="text-muted text-center">No interviews scheduled.</td></tr>'; }
+  function saveInterview(action){ if(!canEdit())return alert("Read-only.");
+    if(!el('ivCand').value&&!el('ivRow').value)return alert("Pick a candidate.");
+    if(!el('ivDate').value||!el('ivTime').value)return alert("Date and time required.");
+    const cand=allData.find(x=>String(x.rowNumber)===el('ivCand').value)||{};
+    showLoading(true);
+    const data={
+      action, sheetName:INTV_TAB,
+      "Candidate Code": el('ivRow').value? undefined : (cand["Candidate Code"]||''),
+      "Candidate Name": el('ivRow').value? undefined : (cand["Candidate Name"]||''),
+      "Candidate Email": el('ivEmail').value, "Job ID": el('ivJob').value, "Round": el('ivRound').value,
+      "Interviewers": el('ivPanel').value, "Date": el('ivDate').value, "Time": el('ivTime').value,
+      "Duration": el('ivDur').value, "Mode": el('ivMode').value, "Location": el('ivLoc').value,
+      "Notes": el('ivNotes').value, "Status": el('ivEventId').value? "Rescheduled":"Scheduled", "Sync":"Pending"
+    };
+    if(action==='create'){ data["Interview ID"]="IV-"+Date.now().toString(36).toUpperCase(); data["Created By"]=localStorage.getItem("portalUser")||ROLE; }
+    if(action==='update') data.rowNumber=el('ivRow').value;
+    Object.keys(data).forEach(k=>data[k]===undefined&&delete data[k]);
+    postJSON(data).then(res=>{ alert((res.message||"Saved")+" — the 5-min scheduler will send/update the calendar invite."); resetIvForm(); fetchInterviews(); })
+      .catch(e=>{console.error(e);showLoading(false);}).finally(()=>showLoading(false));
+  }
+  function editInterview(rn){ const i=interviews.find(x=>x.rowNumber===rn);if(!i)return;
+    el('ivRow').value=rn; el('ivEventId').value=i["Calendar Event ID"]||'';
+    buildIvCandidates(); el('ivEmail').value=i["Candidate Email"]||''; el('ivJob').value=i["Job ID"]||''; el('ivRound').value=i["Round"]||'';
+    el('ivPanel').value=i["Interviewers"]||''; el('ivDate').value=S(i["Date"]).slice(0,10); el('ivTime').value=i["Time"]||'';
+    el('ivDur').value=i["Duration"]||45; el('ivMode').value=i["Mode"]||'Online'; el('ivLoc').value=i["Location"]||''; el('ivNotes').value=i["Notes"]||'';
+    el('ivSubmit').style.display='none'; el('ivUpdate').style.display='inline-block'; el('ivCancel').style.display='inline-block'; window.scrollTo({top:0,behavior:'smooth'}); }
+  function cancelInterview(rn){ if(!canEdit())return; if(!confirm("Cancel this interview? The calendar event will be removed."))return; showLoading(true);
+    postJSON({action:'update',sheetName:INTV_TAB,rowNumber:rn,"Status":"Cancelled","Sync":"Pending"})
+      .then(res=>{alert("Cancellation queued — the scheduler will remove the calendar event.");fetchInterviews();}).catch(e=>{console.error(e);showLoading(false);}).finally(()=>showLoading(false)); }
+  function resetIvForm(){ ['ivRow','ivEventId','ivEmail','ivJob','ivRound','ivPanel','ivDate','ivTime','ivLoc','ivNotes'].forEach(i=>el(i).value=''); el('ivDur').value=45; el('ivMode').value='Online'; if(el('ivCand'))el('ivCand').value='';
+    el('ivSubmit').style.display='inline-block'; el('ivUpdate').style.display='none'; el('ivCancel').style.display='none'; el('ivStatus').innerText=''; }
+
+  // ── helpers ──
+  function scoreColor(s){s=parseInt(s)||0;return s>=75?'#16a34a':s>=50?'#f59e0b':'#ef4444';}
+  function S(v){return v==null?'':String(v);}
+  function setVal(id,v){const e2=el(id);if(e2&&v!==undefined&&v!=='')e2.value=v;}
+  function esc(s){return s==null?'':String(s).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));}
+  function logout(){['portalSession','portalUser','portalRole','portalJobs'].forEach(k=>localStorage.removeItem(k));window.location.href="login.html";}
+</script>
+</body>
+</html>
